@@ -63,7 +63,7 @@ jobs:
           from docx.oxml import parse_xml
 
           assert callable(torch.jit.script), "PyTorch TorchScript API is unavailable"
-          expressions = [r"x=1", r"\\frac{1}{2}"]
+          expressions = [r"x=1", r"\frac{1}{2}"]
           result = subprocess.run(
               ["node", "mathjax_bridge.mjs"],
               input=json.dumps(expressions),
