@@ -13,6 +13,9 @@ on:
       - "PDF-Input/**/*.pdf"
       - "PDF-Input/*.pdf"
       - "convert.py"
+      - "math_equations.py"
+      - "mathjax_bridge.mjs"
+      - "package.json"
       - "requirements.txt"
       - ".github/workflows/convert-pdfs.yml"
 
@@ -38,7 +41,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: npm
       - name: Install MathJax equation conversion dependencies
         run: npm install --no-audit --no-fund
       - name: Install Python dependencies
