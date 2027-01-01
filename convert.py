@@ -70,7 +70,7 @@ def ocr_candidate(image: Image.Image, psm: int) -> tuple[str, float, float]:
             data["par_num"][index], data["line_num"][index],
         )
         grouped_lines.setdefault(key, []).append(word)
-    text = "\\n".join(" ".join(words) for words in grouped_lines.values())
+    text = "\n".join(" ".join(words) for words in grouped_lines.values())
     confidences = []
     for value in data.get("conf", []):
         try:
