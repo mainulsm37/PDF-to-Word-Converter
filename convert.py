@@ -17,6 +17,7 @@ from PIL import Image, ImageEnhance, ImageOps
 from pytesseract import Output
 from pdf2docx import Converter
 from math_equations import add_ocr_page
+from math_ocr import recognise_math_lines
 
 
 BENGALI_RE = re.compile(r"[\u0980-\u09FF]")
@@ -105,7 +106,9 @@ def recognize_page(image: Image.Image) -> tuple[str, int, float]:
         text, score, confidence = ocr_candidate(candidate_image, psm)
         candidates.append((score, text, psm, confidence))
     score, text, psm, confidence = max(candidates, key=lambda item: item[0])
-    return text, psm, confidence
+    selected_image = image if psm == 3 else enhanced
+    math_lines = recognise_math_lines(selected_image, text.splitlines(), psm)
+    return "\n".join(math_lines), psm, confidence
 
 
 def ocr_to_docx(pdf_path: Path, output_path: Path, dpi: int = 300) -> None:
