@@ -12,7 +12,7 @@ from pathlib import Path
 import fitz
 import pytesseract
 from docx import Document
-from docx.shared import Inches
+from docx.shared import Inches, Pt
 from PIL import Image, ImageEnhance, ImageOps
 from pytesseract import Output
 from pdf2docx import Converter
@@ -59,7 +59,18 @@ def prepare_ocr_image(image: Image.Image) -> Image.Image:
 def ocr_candidate(image: Image.Image, psm: int) -> tuple[str, float, float]:
     config = f"--oem 1 --psm {psm} -c preserve_interword_spaces=1"
     data = pytesseract.image_to_data(image, lang="ben+eng", config=config, output_type=Output.DICT)
-    text = pytesseract.image_to_string(image, lang="ben+eng", config=config)
+    # Rebuild readable lines from the same TSV pass; avoids running Tesseract twice per candidate.
+    grouped_lines = {}
+    for index, word in enumerate(data.get("text", [])):
+        word = word.strip()
+        if not word:
+            continue
+        key = (
+            data["page_num"][index], data["block_num"][index],
+            data["par_num"][index], data["line_num"][index],
+        )
+        grouped_lines.setdefault(key, []).append(word)
+    text = "\\n".join(" ".join(words) for words in grouped_lines.values())
     confidences = []
     for value in data.get("conf", []):
         try:
@@ -89,7 +100,7 @@ def recognize_page(image: Image.Image) -> tuple[str, int, float]:
     """Compare two layout modes and keep the OCR result with the better text score."""
     enhanced = prepare_ocr_image(image)
     candidates = []
-    for candidate_image, psm in ((image, 3), (enhanced, 3), (enhanced, 6)):
+    for candidate_image, psm in ((image, 3), (enhanced, 6)):
         text, score, confidence = ocr_candidate(candidate_image, psm)
         candidates.append((score, text, psm, confidence))
     score, text, psm, confidence = max(candidates, key=lambda item: item[0])
@@ -107,7 +118,7 @@ def ocr_to_docx(pdf_path: Path, output_path: Path, dpi: int = 300) -> None:
 
     normal = document.styles["Normal"]
     normal.font.name = "Noto Sans Bengali"
-    normal.font.size = Inches(0.13)
+    normal.font.size = Pt(10)
 
     with fitz.open(pdf_path) as pdf:
         total_pages = len(pdf)
