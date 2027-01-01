@@ -11,6 +11,15 @@ from pytesseract import Output
 BENGALI_RE = re.compile(r"[\u0980-\u09FF]")
 MATH_SIGNAL_RE = re.compile(r"[=<>≤≥≠≈±×÷*/^√∫∑]|(?<=\s)[−-](?=\s)")
 LATIN_WORD_RE = re.compile(r"[A-Za-z]{2,}")
+_MODEL = None
+
+
+def _get_model():
+    global _MODEL
+    if _MODEL is None:
+        from pix2tex.cli import LatexOCR
+        _MODEL = LatexOCR()
+    return _MODEL
 
 
 def _candidate(text: str) -> bool:
@@ -57,8 +66,7 @@ def recognise_math_lines(image: Image.Image, lines: list[str], psm: int) -> list
         if not candidates:
             return lines
 
-        from pix2tex.cli import LatexOCR
-        model = LatexOCR()
+        model = _get_model()
         updated = list(lines)
         used: set[int] = set()
         converted = 0
