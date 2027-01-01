@@ -1,8 +1,4 @@
-"""Insert MathJax-rendered TeX expressions as editable Word OMML equations.
-
-Only explicitly delimited TeX is converted. Plain OCR fragments are never guessed
-into equations because that can silently change mathematical meaning.
-"""
+"""Insert validated TeX expressions as editable Word OMML equations."""
 from __future__ import annotations
 
 import json
@@ -17,7 +13,7 @@ BRIDGE = Path(__file__).with_name("mathjax_bridge.mjs")
 
 
 def add_ocr_page(document, lines: list[str]) -> None:
-    """Add OCR lines, converting delimited TeX to native editable Word equations."""
+    """Convert delimited TeX to OMML; retain the original OCR on any failure."""
     cleaned = [line.rstrip() for line in lines if line.strip()]
     matches: list[tuple[int, int, str]] = []
     for line_index, line in enumerate(cleaned):
@@ -26,7 +22,7 @@ def add_ocr_page(document, lines: list[str]) -> None:
             if tex:
                 matches.append((line_index, match.start(), tex))
 
-    omml_results: list[str] = []
+    omml_results: list[str | None] = []
     if matches:
         try:
             completed = subprocess.run(
@@ -39,12 +35,14 @@ def add_ocr_page(document, lines: list[str]) -> None:
                 raise ValueError("MathJax bridge returned an unexpected equation count")
         except Exception as exc:
             print(f"  Math equation conversion skipped for this page: {exc}")
+            omml_results = [None] * len(matches)
 
-    by_line: dict[int, list[tuple[int, int, str]]] = {}
+    by_line: dict[int, list[tuple[int, int, str | None]]] = {}
     for item, omml in zip(matches, omml_results):
-        line_index, _, _ = item
-        by_line.setdefault(line_index, []).append((item[1], len(item[2]), omml))
+        line_index, _, tex = item
+        by_line.setdefault(line_index, []).append((item[1], len(tex), omml))
 
+    inserted = rejected = 0
     for line_index, line in enumerate(cleaned):
         paragraph = document.add_paragraph()
         replacements = by_line.get(line_index, [])
@@ -58,14 +56,19 @@ def add_ocr_page(document, lines: list[str]) -> None:
             if not tex:
                 continue
             paragraph.add_run(line[cursor:match.start()])
-            omml = replacements[match_index][2] if match_index < len(replacements) else ""
+            omml = replacements[match_index][2] if match_index < len(replacements) else None
             match_index += 1
             if omml:
                 try:
                     paragraph._p.append(parse_xml(omml))
+                    inserted += 1
                 except Exception:
                     paragraph.add_run(match.group(0))
+                    rejected += 1
             else:
                 paragraph.add_run(match.group(0))
+                rejected += 1
             cursor = match.end()
         paragraph.add_run(line[cursor:])
+    if matches:
+        print(f"  Word equations: {inserted} inserted, {rejected} kept as OCR text after validation")
