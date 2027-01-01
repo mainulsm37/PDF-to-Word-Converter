@@ -71,8 +71,14 @@ jobs:
           result = subprocess.run(
               ["node", "mathjax_bridge.mjs"],
               input=json.dumps(expressions),
-              text=True, capture_output=True, check=True, timeout=30,
+              text=True, capture_output=True, check=False, timeout=30,
           )
+          if result.returncode:
+              print("MathJax bridge stderr:", result.stderr, flush=True)
+              print("MathJax bridge stdout:", result.stdout, flush=True)
+              raise RuntimeError(
+                  f"mathjax_bridge.mjs failed with exit code {result.returncode}"
+              )
           equations = json.loads(result.stdout)
           assert len(equations) == len(expressions), "Unexpected equation count"
           for equation in equations:
