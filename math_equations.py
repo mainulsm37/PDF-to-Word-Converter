@@ -12,7 +12,7 @@ from pathlib import Path
 
 from docx.oxml import parse_xml
 
-MATH_RE = re.compile(r"\\\\\((.+?)\\\\\)|\\$\\$(.+?)\\$\\$|(?<!\\$)\\$(?!\\$)(.+?)(?<!\\$)\\$(?!\\$)")
+MATH_RE = re.compile(r"\\\((.+?)\\\)|\$\$(.+?)\$\$|(?<!\$)\$(?!\$)(.+?)(?<!\$)\$(?!\$)")
 BRIDGE = Path(__file__).with_name("mathjax_bridge.mjs")
 
 
