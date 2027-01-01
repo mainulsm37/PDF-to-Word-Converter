@@ -7,7 +7,18 @@ Batch convert PDFs in `PDF-Input/` into editable Microsoft Word `.docx` files in
 - The converter checks the PDF text layer before choosing a conversion method.
 - If a Bengali-heavy PDF has a missing/garbled Bengali Unicode text layer, it uses Tesseract Bengali+English OCR.
 - PDFs with a usable text layer continue through `pdf2docx` to preserve tables, images and layout where possible.
-- OCR output is editable Unicode text. It may not reproduce complex page layout, columns, equations or tables exactly; always proofread OCR results.
+- Explicitly delimited TeX (`\\(...\\)`, `$...# PDF-to-Word-Converter
+
+Batch convert PDFs in `PDF-Input/` into editable Microsoft Word `.docx` files in `Output/`.
+
+## Bengali PDF handling
+
+- The converter checks the PDF text layer before choosing a conversion method.
+- If a Bengali-heavy PDF has a missing/garbled Bengali Unicode text layer, it uses Tesseract Bengali+English OCR.
+- PDFs with a usable text layer continue through `pdf2docx` to preserve tables, images and layout where possible.
+, or `$...$`) is converted by MathJax to MathML and then to native editable Word OMML equations.
+- Plain OCR math fragments are not guessed into formulas; uncertain OCR remains text to avoid silently changing mathematical meaning.
+- OCR output is editable Unicode text. Complex layout, columns, equations and tables still need proofreading.
 - Scanned/image-only PDFs are handled by OCR.
 
 ## GitHub Actions
