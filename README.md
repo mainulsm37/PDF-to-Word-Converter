@@ -1,49 +1,39 @@
 # PDF-to-Word-Converter
 
-Batch convert PDF files in `PDF-Input/` into editable Microsoft Word `.docx` documents.
+Batch convert PDFs in `PDF-Input/` into editable Microsoft Word `.docx` files in `Output/`.
 
-## Features
+## Bengali PDF handling
 
-- Converts multiple PDFs in one run.
-- Uses `pdf2docx` to retain text, images, tables, and page layout where the PDF structure allows.
-- Keeps extracted text editable in Word for text-based PDFs.
-- Runs locally or through GitHub Actions.
-- GitHub Actions uploads converted documents as a downloadable workflow artifact.
+- The converter checks the PDF text layer before choosing a conversion method.
+- If a Bengali-heavy PDF has a missing/garbled Bengali Unicode text layer, it uses Tesseract Bengali+English OCR.
+- PDFs with a usable text layer continue through `pdf2docx` to preserve tables, images and layout where possible.
+- OCR output is editable Unicode text. It may not reproduce complex page layout, columns, equations or tables exactly; always proofread OCR results.
+- Scanned/image-only PDFs are handled by OCR.
 
-## Run on Windows
+## GitHub Actions
 
-1. Install Python 3.10 or newer.
-2. Clone or download this repository.
-3. Open a terminal in the repository folder.
-4. Install dependencies: `python -m pip install -r requirements.txt`
-5. Put PDF files inside `PDF-Input/`.
-6. Run: `python convert.py`
-7. Find the Word files in `Output/`.
+1. Add source PDFs to `PDF-Input/`.
+2. Open **Actions → Convert PDFs to Word**.
+3. Run the workflow. Optionally enable **Force Bengali OCR for every PDF**.
+4. Download the `converted-word-documents` artifact from the completed run.
+5. Converted Word files are inside the `Output/` folder in the artifact.
 
-## Convert selected files
+The workflow installs Tesseract with Bengali and English language data automatically.
 
-```bash
-python convert.py "PDF-Input/sample.pdf"
-```
+## Run locally on Windows
 
-## Run through GitHub Actions
-
-1. Upload PDFs into `PDF-Input/` and commit them.
-2. Open the repository's **Actions** tab.
-3. Select **Convert PDFs to Word** and click **Run workflow** if needed.
-4. Open the completed run and download the `converted-word-documents` artifact.
-
-## Bengali and scanned PDFs
-
-- Bengali Unicode text in a text-based PDF can remain editable if the source PDF exposes its text correctly.
-- Scanned/image-only PDFs need OCR. This initial version does not yet run Bengali OCR, so scanned pages may not produce editable Bengali text.
-- Complex columns, equations, tables, and unusual fonts may need manual review. Pixel-perfect conversion cannot be guaranteed.
+1. Install Python 3.10+.
+2. Install Tesseract OCR and its Bengali (`ben`) and English (`eng`) language data.
+3. Install Python packages: `python -m pip install -r requirements.txt`.
+4. Put PDFs in `PDF-Input/`.
+5. Run `python convert.py` or force OCR with `python convert.py --ocr`.
+6. Find DOCX files in `Output/`.
 
 ## Project structure
 
 ```
-PDF-Input/       # Source PDF files
-Output/          # Generated DOCX files (not committed)
+PDF-Input/       # Source PDFs
+Output/          # Generated DOCX files
 convert.py
 requirements.txt
 .github/workflows/convert-pdfs.yml
