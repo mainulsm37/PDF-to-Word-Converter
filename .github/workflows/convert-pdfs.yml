@@ -2,6 +2,12 @@ name: Convert PDFs to Word
 
 on:
   workflow_dispatch:
+    inputs:
+      force_ocr:
+        description: "Force Bengali OCR for every PDF"
+        required: false
+        type: boolean
+        default: false
   push:
     paths:
       - "PDF-Input/**/*.pdf"
@@ -24,12 +30,23 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Install dependencies
+      - name: Install Bengali OCR engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-ben tesseract-ocr-eng
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Convert PDFs
-        run: python convert.py
+        env:
+          FORCE_OCR: ${{ inputs.force_ocr }}
+        run: |
+          if [ "$FORCE_OCR" = "true" ]; then
+            python convert.py --ocr
+          else
+            python convert.py
+          fi
       - name: Upload Word documents
         if: always()
         uses: actions/upload-artifact@v4
