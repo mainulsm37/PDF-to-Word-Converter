@@ -14,6 +14,7 @@ on:
       - "PDF-Input/*.pdf"
       - "convert.py"
       - "math_equations.py"
+      - "math_ocr.py"
       - "mathjax_bridge.mjs"
       - "package.json"
       - "requirements.txt"
