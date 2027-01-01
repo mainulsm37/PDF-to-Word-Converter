@@ -27,25 +27,21 @@ def convert_one(pdf_path: Path, output_dir: Path) -> tuple[bool, str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Convert every PDF in a folder into an editable Word DOCX file."
-    )
+    parser = argparse.ArgumentParser(description="Convert every PDF in a folder into an editable Word DOCX file.")
     parser.add_argument("--input-dir", default="PDF-Input", help="Folder containing PDF files")
-    parser.add_argument("--output-dir", default="Word-Output", help="Folder for DOCX files")
+    parser.add_argument("--output-dir", default="Output", help="Folder for DOCX files")
     parser.add_argument("pdf", nargs="*", help="Optional individual PDF file paths")
     args = parser.parse_args()
 
     input_dir = Path(args.input_dir)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-
     pdf_files = [Path(item) for item in args.pdf] if args.pdf else sorted(input_dir.glob("*.pdf"))
     if not pdf_files:
         print(f"No PDF files found. Add PDFs to: {input_dir.resolve()}")
         return 1
 
-    succeeded = 0
-    failed = 0
+    succeeded = failed = 0
     for pdf_path in pdf_files:
         if not pdf_path.is_file():
             failed += 1
@@ -57,7 +53,6 @@ def main() -> int:
             succeeded += 1
         else:
             failed += 1
-
     print(f"\nFinished. Converted: {succeeded}; Failed: {failed}")
     print(f"Word files: {output_dir.resolve()}")
     return 0 if succeeded else 1
