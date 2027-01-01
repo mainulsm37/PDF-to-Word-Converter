@@ -15,20 +15,10 @@ Batch convert PDF files in `PDF-Input/` into editable Microsoft Word `.docx` doc
 1. Install Python 3.10 or newer.
 2. Clone or download this repository.
 3. Open a terminal in the repository folder.
-4. Install dependencies:
-
-   ```bash
-   python -m pip install -r requirements.txt
-   ```
-
+4. Install dependencies: `python -m pip install -r requirements.txt`
 5. Put PDF files inside `PDF-Input/`.
-6. Run:
-
-   ```bash
-   python convert.py
-   ```
-
-7. Find the Word files in `Word-Output/`.
+6. Run: `python convert.py`
+7. Find the Word files in `Output/`.
 
 ## Convert selected files
 
@@ -40,9 +30,8 @@ python convert.py "PDF-Input/sample.pdf"
 
 1. Upload PDFs into `PDF-Input/` and commit them.
 2. Open the repository's **Actions** tab.
-3. Select **Convert PDFs to Word**.
-4. If needed, click **Run workflow**.
-5. Open the completed run and download the `converted-word-documents` artifact.
+3. Select **Convert PDFs to Word** and click **Run workflow** if needed.
+4. Open the completed run and download the `converted-word-documents` artifact.
 
 ## Bengali and scanned PDFs
 
@@ -54,7 +43,7 @@ python convert.py "PDF-Input/sample.pdf"
 
 ```
 PDF-Input/       # Source PDF files
-Word-Output/     # Generated DOCX files (not committed)
+Output/          # Generated DOCX files (not committed)
 convert.py
 requirements.txt
 .github/workflows/convert-pdfs.yml
