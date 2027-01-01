@@ -16,6 +16,7 @@ from docx.shared import Inches, Pt
 from PIL import Image, ImageEnhance, ImageOps
 from pytesseract import Output
 from pdf2docx import Converter
+from math_equations import add_ocr_page
 
 
 BENGALI_RE = re.compile(r"[\u0980-\u09FF]")
@@ -129,9 +130,7 @@ def ocr_to_docx(pdf_path: Path, output_path: Path, dpi: int = 300) -> None:
             if page_number > 1:
                 document.add_page_break()
             if text.strip():
-                for line in text.splitlines():
-                    if line.strip():
-                        document.add_paragraph(line.rstrip())
+                add_ocr_page(document, text.splitlines())
             else:
                 document.add_paragraph(f"[পৃষ্ঠা {page_number}: OCR-এ কোনো লেখা পাওয়া যায়নি]")
             print(
