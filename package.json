@@ -1,0 +1,12 @@
+{
+  "name": "pdf-to-word-math-bridge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:math": "node mathjax_bridge.mjs"
+  },
+  "dependencies": {
+    "mathjax-full": "3.2.2",
+    "mathml2omml": "0.5.0"
+  }
+}
