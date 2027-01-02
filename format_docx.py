@@ -159,7 +159,38 @@ def format_docx(source: Path, target: Path):
     equation_count = len(check.element.xpath(".//m:oMath | .//m:oMathPara"))
     return count, equation_count, len(doc.sections)
 
+
+def validate_formatter():
+    doc = Document()
+    question = doc.add_paragraph(
+        "৮৭৮. ‘নির্বাণ’ ধারণাটি কোন ধর্মবিশ্বাসের সাথে সংশ্লিষ্ট? "
+        "(৪৩তম বিসিএস) ক) হিন্দুধর্ম খ) বৌদ্ধধর্ম গ) খ্রিষ্টধর্ম ঘ) ইহুদীধর্ম"
+    )
+    format_paragraph(question)
+    option_runs = [run for run in question.runs if OPTION.match(run.text)]
+    assert len(option_runs) == 4, "Inline options were not split into four items."
+    assert all(run.bold is False for run in option_runs), "Options must be regular weight."
+    assert any(run.text.strip() == "(৪৩তম বিসিএস)" and run.italic and not run.bold for run in question.runs)
+    assert any(run.text.strip().startswith("৮৭৮.") and run.bold for run in question.runs)
+
+    answer = doc.add_paragraph("উত্তর: খ")
+    format_paragraph(answer)
+    assert answer.runs[0].text.strip() == "উত্তর:" and answer.runs[0].bold
+    assert answer.runs[-1].text.strip() == "খ" and answer.runs[-1].bold is False
+
+    explanation = doc.add_paragraph("ব্যাখ্যা: নির্বাণ বৌদ্ধধর্মের ধারণা।")
+    format_paragraph(explanation)
+    assert explanation.runs[0].text.strip() == "ব্যাখ্যা:" and explanation.runs[0].bold
+    assert explanation.runs[-1].bold is False
+
+    standalone = doc.add_paragraph("ক) হিন্দুধর্ম")
+    standalone.runs[0].bold = True
+    format_paragraph(standalone)
+    assert standalone.runs[0].bold is False
+    print("Formatter regression checks passed.")
+
 def main():
+    validate_formatter()
     files = sorted(SOURCE.rglob("*.docx"))
     if not files:
         raise SystemExit("No DOCX files found in Docx_Input/")
