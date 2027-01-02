@@ -196,11 +196,11 @@ def split_inline_options(p):
     # paragraphs for each option so Word treats them as independent lines.
     p.clear()
     question_run = p.add_run(question_text)
-    meta = EXAM_SUFFIX.search(question_text)
+    meta = find_exam_suffix(question_text)
     if meta:
-        question_run.text = question_text[:meta.start(2)].rstrip()
+        question_run.text = question_text[:meta[0]].rstrip()
         set_run_font(question_run, size=12, bold=True, italic=False)
-        exam_run = p.add_run(" " + meta.group(2))
+        exam_run = p.add_run(" " + question_text[meta[0]:meta[1]])
         set_run_font(exam_run, size=11, bold=False, italic=True)
     else:
         set_run_font(question_run, size=12, bold=True, italic=False)
