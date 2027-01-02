@@ -9,7 +9,7 @@ from docx.oxml.ns import qn
 
 SOURCE = Path("Docx_Input")
 DEST = Path("Formatted_Output")
-FONT = "Noto Serif Bengali"
+FONT = "Noto Serif Bengali"  # Consistent Bengali MCQ typography
 
 QUESTION = re.compile(r"^\s*(?:প্রশ্ন\s*)?(?:\d+|[০-৯]+)[.)।ঃ:]?\s*")
 OPTION = re.compile(r"^\s*[কখগঘঙচছজঝঞ]\s*[).ঃ:]\s*")
