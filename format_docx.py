@@ -14,7 +14,7 @@ DEST = Path("Formatted_Output")
 FONT = "Noto Serif Bengali"
 
 QUESTION = re.compile(r"^\s*(?:প্রশ্ন\s*)?(?:\d+|[০-৯]+)[.)।ঃ:]?\s*")
-OPTION_MARK = re.compile(r"(?<!^)(?<!\n)\s+(?=[কখগঘ]\s*[)）.ঃ:])")
+OPTION_MARK = re.compile(r"(?<!^)(?<!\S)(?=[কখগঘ]\s*[)）.ঃ:])")
 OPTION = re.compile(r"^\s*[কখগঘঙচছজঝঞ]\s*[).ঃ:]\s*")
 ANSWER = re.compile(r"^\s*(?:উত্তর|সঠিক উত্তর)\s*[:：]")
 EXPLANATION = re.compile(r"^\s*(?:ব্যাখ্যা|সমাধান)\s*[:：]")
@@ -101,6 +101,8 @@ def format_paragraph(p):
     elif is_option:
         pf.left_indent = Cm(0.45)
         pf.space_after = Pt(2)
+        for run in p.runs:
+            set_run_font(run, size=11, bold=False, italic=False)
     elif is_answer:
         pf.space_before = Pt(4)
         pf.space_after = Pt(3)
