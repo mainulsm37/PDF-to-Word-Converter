@@ -71,15 +71,30 @@ def format_paragraph(p):
         # A trailing exam label stays on the same line but is italic, not bold.
         if len(p.runs) == 1 and not has_math(p):
             full = p.runs[0].text
-            match = EXAM_SUFFIX.search(full)
-            if match:
-                replace_single_run(p, [
-                    (full[:match.start(2)], True, False),
-                    (match.group(2), False, True),
-                ])
+            option_matches = list(OPTION_MARK.finditer(full))
+            first_option = option_matches[0].start() if option_matches else len(full)
+            question_part = full[:first_option].rstrip()
+            pieces = []
+            meta = EXAM_SUFFIX.search(question_part)
+            if meta:
+                pieces.append((question_part[:meta.start(2)].rstrip(), True, False))
+                pieces.append((meta.group(2), False, True))
             else:
-                for run in p.runs:
-                    set_run_font(run, size=12, bold=True, italic=False)
+                pieces.append((question_part, True, False))
+            if option_matches:
+                for i, match in enumerate(option_matches):
+                    start = match.start()
+                    end = option_matches[i + 1].start() if i + 1 < len(option_matches) else len(full)
+                    pieces.append((full[start:end].strip(), False, False))
+            replace_single_run(p, pieces)
+        else:
+            for run in p.runs:
+                set_run_font(run, size=12, bold=True, italic=False)
+            if p.runs:
+                match = EXAM_SUFFIX.search(p.runs[-1].text)
+                if match and match.start(2) > 0:
+                    p.runs[-1].italic = True
+                    p.runs[-1].bold = False
         else:
             for run in p.runs:
                 set_run_font(run, size=12, bold=True, italic=False)
