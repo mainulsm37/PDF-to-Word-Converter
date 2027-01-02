@@ -9,7 +9,11 @@ on:
       - ".github/workflows/format-docx.yml"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: format-docx-main
+  cancel-in-progress: false
 
 jobs:
   format:
@@ -17,19 +21,24 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
       - name: Install DOCX formatter dependency
         run: python -m pip install --upgrade pip python-docx
       - name: Format all source DOCX files
         run: python format_docx.py
-      - name: Upload formatted Word documents
-        uses: actions/upload-artifact@v4
-        with:
-          name: formatted-question-bank-docx
-          path: Formatted_Output/**/*.docx
-          if-no-files-found: error
-          retention-days: 14
+      - name: Commit formatted DOCX files to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formatted_Output/
+          if git diff --cached --quiet; then
+            echo "No formatted DOCX changes to commit."
+          else
+            git commit -m "Update formatted question bank DOCX files"
+            git push origin HEAD:main
+          fi
