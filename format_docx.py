@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_BREAK
 from docx.shared import Cm, Pt
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
@@ -45,7 +45,10 @@ def replace_single_run(p, pieces):
     for text, bold, italic in pieces:
         if not text:
             continue
-        run = p.add_run(text)
+        run = p.add_run()
+        if OPTION.match(text):
+            run.add_break(WD_BREAK.LINE)
+        run.add_text(text)
         set_run_font(run, size=12 if bold else 11, bold=bold, italic=italic)
 
 def format_paragraph(p):
