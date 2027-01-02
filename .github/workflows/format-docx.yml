@@ -40,5 +40,6 @@ jobs:
             echo "No formatted DOCX changes to commit."
           else
             git commit -m "Update formatted question bank DOCX files"
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
