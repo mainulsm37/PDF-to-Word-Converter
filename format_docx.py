@@ -14,7 +14,7 @@ DEST = Path("Formatted_Output")
 FONT = "Noto Serif Bengali"
 
 QUESTION = re.compile(r"^\s*(?:প্রশ্ন\s*)?(?:\d+|[০-৯]+)[.)।ঃ:]?\s*")
-OPTION_MARK = re.compile(r"(?<!^)(?<!\S)(?=[কখগঘ]\s*[)）.ঃ:])")
+OPTION_MARK = re.compile(r"(?<![\w])(?=[কখগঘ]\s*[)）.ঃ:])")
 OPTION = re.compile(r"^\s*[কখগঘঙচছজঝঞ]\s*[).ঃ:]\s*")
 ANSWER = re.compile(r"^\s*(?:উত্তর|সঠিক উত্তর)\s*[:：]")
 EXPLANATION = re.compile(r"^\s*(?:ব্যাখ্যা|সমাধান)\s*[:：]")
@@ -210,8 +210,8 @@ def format_docx(source: Path, target: Path):
 def validate_formatter():
     doc = Document()
     question = doc.add_paragraph(
-        "৮৭৮. ‘নির্বাণ’ ধারণাটি কোন ধর্মবিশ্বাসের সাথে সংশ্লিষ্ট? "
-        "(৪৩তম বিসিএস) ক) হিন্দুধর্ম খ) বৌদ্ধধর্ম গ) খ্রিষ্টধর্ম ঘ) ইহুদীধর্ম"
+        "৮৭৯. বাংলাদেশের একটি জীবন্ত জীবাশ্মের নাম—(১৭তম বিসিএস)"
+        "ক) রাজ কাঁকড়া খ) গন্ডার গ) পিপীলিকাভুক্ত ম্যানিস ঘ) স্লো লোরিস"
     )
     assert split_inline_options(question) == 4, "Inline options were not split into four Word paragraphs."
     format_paragraph(question)
@@ -219,8 +219,12 @@ def validate_formatter():
     assert len(option_paragraphs) == 4, "Each option must be a separate Word paragraph."
     assert all(OPTION.match(p.text) and len(p.runs) == 1 for p in option_paragraphs)
     assert all(p.runs[0].bold is False for p in option_paragraphs), "Options must be regular weight."
-    assert any(run.text.strip() == "(৪৩তম বিসিএস)" and run.italic and not run.bold for run in question.runs)
-    assert any(run.text.strip().startswith("৮৭৮.") and run.bold for run in question.runs)
+    assert any(run.text.strip() == "(১৭তম বিসিএস)" and run.italic and not run.bold for run in question.runs)
+    assert any(run.text.strip().startswith("৮৭৯.") and run.bold for run in question.runs)
+    assert [p.text for p in option_paragraphs] == [
+        "ক) রাজ কাঁকড়া", "খ) গন্ডার",
+        "গ) পিপীলিকাভুক্ত ম্যানিস", "ঘ) স্লো লোরিস"
+    ], "Option text/order changed during splitting."
 
     answer = doc.add_paragraph("উত্তর: খ")
     format_paragraph(answer)
