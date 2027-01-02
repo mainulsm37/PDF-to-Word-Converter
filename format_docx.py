@@ -13,12 +13,12 @@ SOURCE = Path("Docx_Input")
 DEST = Path("Formatted_Output")
 FONT = "Noto Serif Bengali"
 
-QUESTION = re.compile(r"^\\s*(?:প্রশ্ন\\s*)?(?:\\d+|[০-৯]+)[.)।ঃ:]?\\s*")
-OPTION_MARK = re.compile(r"(?<!^)(?<!\\n)\\s+(?=[কখগঘ]\\s*[)）.ঃ:])")
-OPTION = re.compile(r"^\\s*[কখগঘঙচছজঝঞ]\\s*[).ঃ:]\\s*")
-ANSWER = re.compile(r"^\\s*(?:উত্তর|সঠিক উত্তর)\\s*[:：]")
-EXPLANATION = re.compile(r"^\\s*(?:ব্যাখ্যা|সমাধান)\\s*[:：]")
-EXAM_SUFFIX = re.compile(r"(\\s*)([（(][^（）()\\n]*(?:বিসিএস|পরীক্ষা|সাল|প্রশ্নপত্র|নিয়োগ|প্রাথমিক|NTRCA)[^（）()\\n]*[）)])\\s*$", re.I)
+QUESTION = re.compile(r"^\s*(?:প্রশ্ন\s*)?(?:\d+|[০-৯]+)[.)।ঃ:]?\s*")
+OPTION_MARK = re.compile(r"(?<!^)(?<!\n)\s+(?=[কখগঘ]\s*[)）.ঃ:])")
+OPTION = re.compile(r"^\s*[কখগঘঙচছজঝঞ]\s*[).ঃ:]\s*")
+ANSWER = re.compile(r"^\s*(?:উত্তর|সঠিক উত্তর)\s*[:：]")
+EXPLANATION = re.compile(r"^\s*(?:ব্যাখ্যা|সমাধান)\s*[:：]")
+EXAM_SUFFIX = re.compile(r"(\s*)([（(][^（）()\n]*(?:বিসিএস|পরীক্ষা|সাল|প্রশ্নপত্র|নিয়োগ|প্রাথমিক|NTRCA)[^（）()\n]*[）)])\s*$", re.I)
 
 def has_math(p):
     return bool(p._p.xpath(".//m:oMath | .//m:oMathPara"))
@@ -112,12 +112,12 @@ def format_paragraph(p):
     if is_question and len(p.runs) == 1 and not has_math(p):
         run = p.runs[0]
         if OPTION_MARK.search(run.text):
-            run.text = OPTION_MARK.sub("\\n", run.text)
+            run.text = OPTION_MARK.sub("\n", run.text)
 
     # Bold only the answer/explanation label, leaving its content regular.
     if (is_answer or is_explanation) and len(p.runs) == 1 and not has_math(p):
         full = p.runs[0].text
-        label = re.match(r"^\\s*(?:উত্তর|সঠিক উত্তর|ব্যাখ্যা|সমাধান)\\s*[:：]", full)
+        label = re.match(r"^\s*(?:উত্তর|সঠিক উত্তর|ব্যাখ্যা|সমাধান)\s*[:：]", full)
         if label:
             replace_single_run(p, [
                 (full[:label.end()], True, False),
