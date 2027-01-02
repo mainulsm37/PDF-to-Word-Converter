@@ -8,10 +8,10 @@ import pytesseract
 from PIL import Image
 from pytesseract import Output
 
-BENGALI_RE = re.compile(r"[\u0980-\u09FF]")
+BENGALI_RE = re.compile(r"[\\u0980-\\u09FF]")
 WORD_RE = re.compile(r"[A-Za-z]{2,}")
 _ALLOWED_WORDS = {"sin", "cos", "tan", "cot", "sec", "cosec", "log", "ln", "lim", "max", "min", "mod"}
-_ALLOWED_LINE = re.compile(r"^[0-9০-৯A-Za-z\s=<>≤≥≠≈±×÷*/^√∫∑%().,\[\]{}|:;_−+\\-]+$")
+_ALLOWED_LINE = re.compile(r"^[0-9০-৯A-Za-z\\s=<>≤≥≠≈±×÷*/^√∫∑%().,\\[\\]{}|:;_−+\\\\-]+$")
 _OPERATOR_RE = re.compile(r"[=<>≤≥≠≈±×÷*/^√∫∑%]")
 _MODEL = None
 
@@ -25,6 +25,7 @@ def _get_model():
 
 
 def _candidate(text: str) -> bool:
+    """Accept compact equations, including simple one-digit inequalities such as x < 1."""
     value = " ".join(text.split()).strip()
     if not value or len(value) > 100 or len(value.split()) > 12:
         return False
@@ -33,23 +34,23 @@ def _candidate(text: str) -> bool:
     words = {word.lower() for word in WORD_RE.findall(value)}
     if words - _ALLOWED_WORDS:
         return False
-    compact = re.sub(r"\s+", "", value)
-    if len(re.findall(r"[0-9০-৯]", compact)) < 2:
+    compact = re.sub(r"\\s+", "", value)
+    # A single numeral is enough for forms such as x < 1, 0 < x < 1,
+    # while the operator and density checks still reject ordinary prose.
+    if len(re.findall(r"[0-9০-৯]", compact)) < 1:
         return False
     if not _OPERATOR_RE.search(value):
         return False
-    # Require a formula-dense line; ordinary prose with a stray '=' or '-' stays OCR text.
-    math_chars = len(re.findall(r"[0-9০-৯A-Za-z=<>≤≥≠≈±×÷*/^√∫∑%().,\[\]{}|_−+\\-]", compact))
+    math_chars = len(re.findall(r"[0-9০-৯A-Za-z=<>≤≥≠≈±×÷*/^√∫∑%().,\\[\\]{}|_−+\\\\-]", compact))
     return math_chars / max(len(compact), 1) >= 0.72
 
 
 def _valid_prediction(prediction: str) -> bool:
     value = prediction.strip()
-    if not value or len(value) > 220 or "\n" in value or BENGALI_RE.search(value):
+    if not value or len(value) > 220 or "\\n" in value or BENGALI_RE.search(value):
         return False
-    if not re.search(r"[0-9A-Za-z]", value) or not re.search(r"[=<>+\-*/^_{}\\]", value):
+    if not re.search(r"[0-9A-Za-z]", value) or not re.search(r"[=<>+\\-*/^_{}\\\\]", value):
         return False
-    # Reject prose-like output and obvious OCR hallucinations before TeX parsing.
     if len(re.findall(r"[A-Za-z]{2,}", value)) > 3:
         return False
     return True
@@ -104,9 +105,9 @@ def recognise_math_lines(image: Image.Image, lines: list[str], psm: int) -> list
                 continue
             if not _valid_prediction(prediction):
                 continue
-            updated[line_index] = r"\(" + prediction + r"\)"
+            updated[line_index] = r"\\(" + prediction + r"\\)"
             converted += 1
-        print(f"  Math OCR: {len(candidates)} strict candidate line(s), {converted} converted to TeX")
+        print(f"  Math OCR: {len(candidates)} candidate line(s), {converted} converted to TeX")
         return updated
     except ImportError:
         print("  Math OCR is not installed; keeping original OCR text.")
