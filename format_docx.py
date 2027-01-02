@@ -2,23 +2,26 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
 
 SOURCE = Path("Docx_Input")
 DEST = Path("Formatted_Output")
-FONT = "Noto Serif Bengali"  # Consistent Bengali MCQ typography
+FONT = "Noto Serif Bengali"
 
-QUESTION = re.compile(r"^\s*(?:প্রশ্ন\s*)?(?:\d+|[০-৯]+)[.)।ঃ:]?\s*")
-OPTION = re.compile(r"^\s*[কখগঘঙচছজঝঞ]\s*[).ঃ:]\s*")
-ANSWER = re.compile(r"^\s*(?:উত্তর|সঠিক উত্তর)\s*[:：]")
-EXPLANATION = re.compile(r"^\s*(?:ব্যাখ্যা|সমাধান)\s*[:：]")
-META = re.compile(r"^\s*[\(\（].*(?:বিসিএস|পরীক্ষা|সাল|প্রশ্নপত্র|নিয়োগ|প্রাথমিক|NTRCA).*[\)\）]\s*$", re.I)
+QUESTION = re.compile(r"^\\s*(?:প্রশ্ন\\s*)?(?:\\d+|[০-৯]+)[.)।ঃ:]?\\s*")
+OPTION_MARK = re.compile(r"(?<!^)(?<!\\n)\\s+(?=[কখগঘ]\\s*[)）.ঃ:])")
+OPTION = re.compile(r"^\\s*[কখগঘঙচছজঝঞ]\\s*[).ঃ:]\\s*")
+ANSWER = re.compile(r"^\\s*(?:উত্তর|সঠিক উত্তর)\\s*[:：]")
+EXPLANATION = re.compile(r"^\\s*(?:ব্যাখ্যা|সমাধান)\\s*[:：]")
+EXAM_SUFFIX = re.compile(r"(\\s*)([（(][^（）()\\n]*(?:বিসিএস|পরীক্ষা|সাল|প্রশ্নপত্র|নিয়োগ|প্রাথমিক|NTRCA)[^（）()\\n]*[）)])\\s*$", re.I)
 
-def paragraph_text(p):
-    return "".join(p.iter_inner_content_text()) if hasattr(p, "iter_inner_content_text") else p.text
+def has_math(p):
+    return bool(p._p.xpath(".//m:oMath | .//m:oMathPara"))
 
 def set_run_font(run, *, size=11, bold=None, italic=None):
     run.font.name = FONT
@@ -30,56 +33,96 @@ def set_run_font(run, *, size=11, bold=None, italic=None):
     rpr = run._element.get_or_add_rPr()
     rfonts = rpr.rFonts
     if rfonts is None:
-        from docx.oxml import OxmlElement
         rfonts = OxmlElement("w:rFonts")
         rpr.insert(0, rfonts)
     for key in ("ascii", "hAnsi", "eastAsia", "cs"):
         rfonts.set(qn(f"w:{key}"), FONT)
 
+def replace_single_run(p, pieces):
+    # Only used for plain-text paragraphs; paragraphs containing equations are untouched.
+    old = p.runs[0]
+    p.clear()
+    for text, bold, italic in pieces:
+        if not text:
+            continue
+        run = p.add_run(text)
+        set_run_font(run, size=12 if bold else 11, bold=bold, italic=italic)
+
 def format_paragraph(p):
     text = p.text.strip()
-    p.paragraph_format.space_after = Pt(4)
-    p.paragraph_format.line_spacing = 1.18
-    p.paragraph_format.keep_together = True
+    pf = p.paragraph_format
+    pf.space_after = Pt(4)
+    pf.line_spacing = 1.18
+    pf.keep_together = True
 
     if not text:
-        p.paragraph_format.space_after = Pt(2)
+        pf.space_after = Pt(2)
         return
 
     is_question = bool(QUESTION.match(text)) and not OPTION.match(text)
     is_option = bool(OPTION.match(text))
     is_answer = bool(ANSWER.match(text))
     is_explanation = bool(EXPLANATION.match(text))
-    is_meta = bool(META.match(text))
 
     if is_question:
-        p.paragraph_format.space_before = Pt(10)
-        p.paragraph_format.space_after = Pt(5)
-        p.paragraph_format.keep_with_next = True
-    elif is_meta:
-        p.paragraph_format.space_after = Pt(5)
-        p.paragraph_format.keep_with_next = True
-    elif is_option:
-        p.paragraph_format.left_indent = Cm(0.45)
-        p.paragraph_format.space_after = Pt(2)
-    elif is_answer:
-        p.paragraph_format.space_before = Pt(4)
-        p.paragraph_format.space_after = Pt(3)
-    elif is_explanation:
-        p.paragraph_format.space_before = Pt(2)
-        p.paragraph_format.space_after = Pt(9)
-
-    for run in p.runs:
-        if is_question:
-            set_run_font(run, size=12, bold=True)
-        elif is_meta:
-            set_run_font(run, size=10, italic=True)
-        elif is_answer:
-            set_run_font(run, size=11, bold=True if run.text.strip().startswith(("উত্তর", "সঠিক উত্তর")) else None)
-        elif is_explanation:
-            set_run_font(run, size=11, bold=True if run.text.strip().startswith(("ব্যাখ্যা", "সমাধান")) else None)
+        pf.space_before = Pt(10)
+        pf.space_after = Pt(5)
+        pf.keep_with_next = True
+        # A trailing exam label stays on the same line but is italic, not bold.
+        if len(p.runs) == 1 and not has_math(p):
+            full = p.runs[0].text
+            match = EXAM_SUFFIX.search(full)
+            if match:
+                replace_single_run(p, [
+                    (full[:match.start(2)], True, False),
+                    (match.group(2), False, True),
+                ])
+            else:
+                for run in p.runs:
+                    set_run_font(run, size=12, bold=True, italic=False)
         else:
+            for run in p.runs:
+                set_run_font(run, size=12, bold=True, italic=False)
+            if p.runs:
+                match = EXAM_SUFFIX.search(p.runs[-1].text)
+                if match and match.start(2) > 0:
+                    # Common DOCX structure: exam metadata is a separate final run.
+                    p.runs[-1].italic = True
+                    p.runs[-1].bold = False
+    elif is_option:
+        pf.left_indent = Cm(0.45)
+        pf.space_after = Pt(2)
+    elif is_answer:
+        pf.space_before = Pt(4)
+        pf.space_after = Pt(3)
+    elif is_explanation:
+        pf.space_before = Pt(2)
+        pf.space_after = Pt(9)
+
+    # Put compact, same-paragraph options on separate visual lines.
+    if is_question and len(p.runs) == 1 and not has_math(p):
+        run = p.runs[0]
+        if OPTION_MARK.search(run.text):
+            run.text = OPTION_MARK.sub("\\n", run.text)
+
+    # Bold only the answer/explanation label, leaving its content regular.
+    if (is_answer or is_explanation) and len(p.runs) == 1 and not has_math(p):
+        full = p.runs[0].text
+        label = re.match(r"^\\s*(?:উত্তর|সঠিক উত্তর|ব্যাখ্যা|সমাধান)\\s*[:：]", full)
+        if label:
+            replace_single_run(p, [
+                (full[:label.end()], True, False),
+                (full[label.end():], False, False),
+            ])
+    else:
+        for run in p.runs:
             set_run_font(run, size=11)
+
+    if is_question and not has_math(p):
+        # Ensure all non-metadata question text is bold after general font styling.
+        for run in p.runs:
+            if not run.italic:
+                run.bold = True
 
 def walk_paragraphs(container):
     for p in container.paragraphs:
@@ -91,13 +134,11 @@ def walk_paragraphs(container):
 
 def format_docx(source: Path, target: Path):
     doc = Document(source)
-    section_count = 0
     for section in doc.sections:
         section.top_margin = Cm(1.8)
         section.bottom_margin = Cm(1.8)
         section.left_margin = Cm(2.0)
         section.right_margin = Cm(2.0)
-        section_count += 1
 
     count = 0
     for p in walk_paragraphs(doc):
@@ -106,10 +147,9 @@ def format_docx(source: Path, target: Path):
 
     target.parent.mkdir(parents=True, exist_ok=True)
     doc.save(target)
-    # Reopen to verify package integrity and retain native equation nodes.
     check = Document(target)
     equation_count = len(check.element.xpath(".//m:oMath | .//m:oMathPara"))
-    return count, equation_count, section_count
+    return count, equation_count, len(doc.sections)
 
 def main():
     files = sorted(SOURCE.rglob("*.docx"))
