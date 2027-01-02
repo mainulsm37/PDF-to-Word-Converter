@@ -1,4 +1,4 @@
-"""Recognize only high-density standalone mathematical expressions."""
+"""Recognize compact standalone equations, including one-digit inequalities."""
 from __future__ import annotations
 
 import re
