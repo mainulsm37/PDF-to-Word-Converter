@@ -127,11 +127,8 @@ def format_paragraph(p):
         for run in p.runs:
             set_run_font(run, size=11)
 
-    if is_question and not has_math(p):
-        # Ensure all non-metadata question text is bold after general font styling.
-        for run in p.runs:
-            if not run.italic:
-                run.bold = True
+    # Question and option runs were styled separately above.
+    # Do not re-bold every run here: that would incorrectly bold the options.
 
 def walk_paragraphs(container):
     for p in container.paragraphs:
