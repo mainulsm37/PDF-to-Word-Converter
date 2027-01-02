@@ -18,7 +18,29 @@ OPTION_MARK = re.compile(r"(?<![\w])(?=[কখগঘ]\s*[)）.ঃ:])")
 OPTION = re.compile(r"^\s*[কখগঘঙচছজঝঞ]\s*[).ঃ:]\s*")
 ANSWER = re.compile(r"^\s*(?:উত্তর|সঠিক উত্তর)\s*[:：]")
 EXPLANATION = re.compile(r"^\s*(?:ব্যাখ্যা|সমাধান)\s*[:：]")
-EXAM_SUFFIX = re.compile(r"(\s*)([（(][^（）()\n]*(?:বিসিএস|পরীক্ষা|সাল|প্রশ্নপত্র|নিয়োগ|প্রাথমিক|NTRCA)[^（）()\n]*[）)])\s*$", re.I)
+EXAM_KEYWORD = re.compile(r"(?:বিসিএস|পরীক্ষা|সাল|প্রশ্নপত্র|নিয়োগ|প্রাথমিক|NTRCA)", re.I)
+
+def find_exam_suffix(text):
+    """Return (start, end) for a trailing exam label, including nested parentheses."""
+    stripped_end = len(text.rstrip())
+    if not stripped_end or text[stripped_end - 1] not in ")]）":
+        return None
+    pairs = {")": "(", "）": "（"}
+    expected = []
+    for index in range(stripped_end - 1, -1, -1):
+        char = text[index]
+        if char in pairs:
+            expected.append(pairs[char])
+        elif char in "（(":
+            if not expected or expected[-1] != char:
+                continue
+            expected.pop()
+            if not expected:
+                candidate = text[index:stripped_end]
+                if EXAM_KEYWORD.search(candidate):
+                    return index, stripped_end
+                return None
+    return None
 
 def has_math(p):
     return bool(p._p.xpath(".//m:oMath | .//m:oMathPara"))
@@ -78,10 +100,10 @@ def format_paragraph(p):
             first_option = option_matches[0].start() if option_matches else len(full)
             question_part = full[:first_option].rstrip()
             pieces = []
-            meta = EXAM_SUFFIX.search(question_part)
+            meta = find_exam_suffix(question_part)
             if meta:
-                pieces.append((question_part[:meta.start(2)].rstrip(), True, False))
-                pieces.append((meta.group(2), False, True))
+                pieces.append((question_part[:meta[0]].rstrip(), True, False))
+                pieces.append((question_part[meta[0]:meta[1]], False, True))
             else:
                 pieces.append((question_part, True, False))
             if option_matches:
@@ -94,21 +116,33 @@ def format_paragraph(p):
             for run in p.runs:
                 set_run_font(run, size=12, bold=True, italic=False)
             if p.runs:
-                match = EXAM_SUFFIX.search(p.runs[-1].text)
-                if match and match.start(2) > 0:
-                    p.runs[-1].italic = True
-                    p.runs[-1].bold = False
+                meta = find_exam_suffix(p.text)
+                if meta:
+                    for run in p.runs:
+                        set_run_font(run, size=12, bold=True, italic=False)
+                    # Rebuild plain-text question runs so nested exam labels stay italic.
+                    if not has_math(p):
+                        full_text = p.text
+                        p.clear()
+                        question_run = p.add_run(full_text[:meta[0]].rstrip())
+                        set_run_font(question_run, size=12, bold=True, italic=False)
+                        exam_run = p.add_run(" " + full_text[meta[0]:meta[1]])
+                        set_run_font(exam_run, size=11, bold=False, italic=True)
     elif is_option:
         pf.left_indent = Cm(0.45)
         pf.space_after = Pt(2)
         for run in p.runs:
             set_run_font(run, size=11, bold=False, italic=False)
     elif is_answer:
+        pf.left_indent = Cm(0.45)
         pf.space_before = Pt(4)
         pf.space_after = Pt(3)
+        pf.keep_with_next = True
     elif is_explanation:
+        pf.left_indent = Cm(0.45)
         pf.space_before = Pt(2)
         pf.space_after = Pt(9)
+        pf.keep_together = False
 
     # Put compact, same-paragraph options on separate visual lines.
     if is_question and len(p.runs) == 1 and not has_math(p):
@@ -221,6 +255,10 @@ def validate_formatter():
     assert all(p.runs[0].bold is False for p in option_paragraphs), "Options must be regular weight."
     assert any(run.text.strip() == "(১৭তম বিসিএস)" and run.italic and not run.bold for run in question.runs)
     assert any(run.text.strip().startswith("৮৭৯.") and run.bold for run in question.runs)
+
+    nested = doc.add_paragraph("২. বাংলাদেশের প্রাচীনতম জনপদ কোনটি? (৪৮তম বিশেষ (স্বাস্থ্য) বিসিএস)")
+    format_paragraph(nested)
+    assert any("৪৮তম বিশেষ (স্বাস্থ্য) বিসিএস" in run.text and run.italic and not run.bold for run in nested.runs), "Nested exam label must be italic."
     assert [p.text for p in option_paragraphs] == [
         "ক) রাজ কাঁকড়া", "খ) গন্ডার",
         "গ) পিপীলিকাভুক্ত ম্যানিস", "ঘ) স্লো লোরিস"
