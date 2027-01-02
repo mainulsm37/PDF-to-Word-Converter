@@ -1,0 +1,35 @@
+name: Format DOCX Question Bank
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Docx_Input/**/*.docx"
+      - "format_docx.py"
+      - ".github/workflows/format-docx.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install DOCX formatter dependency
+        run: python -m pip install --upgrade pip python-docx
+      - name: Format all source DOCX files
+        run: python format_docx.py
+      - name: Upload formatted Word documents
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatted-question-bank-docx
+          path: Formatted_Output/**/*.docx
+          if-no-files-found: error
+          retention-days: 14
