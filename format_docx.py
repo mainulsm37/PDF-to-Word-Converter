@@ -140,6 +140,50 @@ def walk_paragraphs(container):
             for cell in row.cells:
                 yield from walk_paragraphs(cell)
 
+def split_inline_options(p):
+    """Move inline MCQ options into real, separate Word paragraphs."""
+    if has_math(p) or not p.runs:
+        return 0
+    full = p.text.strip()
+    matches = list(OPTION_MARK.finditer(full))
+    if len(matches) < 2:
+        return 0
+
+    question_text = full[:matches[0].start()].rstrip()
+    option_texts = [
+        full[m.start():(matches[i + 1].start() if i + 1 < len(matches) else len(full))].strip()
+        for i, m in enumerate(matches)
+    ]
+    if not question_text or not all(OPTION.match(value) for value in option_texts):
+        return 0
+
+    # Keep the original paragraph for the question; create actual sibling
+    # paragraphs for each option so Word treats them as independent lines.
+    p.clear()
+    question_run = p.add_run(question_text)
+    meta = EXAM_SUFFIX.search(question_text)
+    if meta:
+        question_run.text = question_text[:meta.start(2)].rstrip()
+        set_run_font(question_run, size=12, bold=True, italic=False)
+        exam_run = p.add_run(" " + meta.group(2))
+        set_run_font(exam_run, size=11, bold=False, italic=True)
+    else:
+        set_run_font(question_run, size=12, bold=True, italic=False)
+
+    anchor = p._p
+    for value in option_texts:
+        new_p = OxmlElement("w:p")
+        anchor.addnext(new_p)
+        anchor = new_p
+        option_p = __import__("docx.text.paragraph", fromlist=["Paragraph"]).Paragraph(new_p, p._parent)
+        option_p.paragraph_format.left_indent = Cm(0.45)
+        option_p.paragraph_format.space_after = Pt(2)
+        option_p.paragraph_format.line_spacing = 1.18
+        option_run = option_p.add_run(value)
+        set_run_font(option_run, size=11, bold=False, italic=False)
+    return len(option_texts)
+
+
 def format_docx(source: Path, target: Path):
     doc = Document(source)
     for section in doc.sections:
@@ -149,6 +193,9 @@ def format_docx(source: Path, target: Path):
         section.right_margin = Cm(2.0)
 
     count = 0
+    original_paragraphs = list(walk_paragraphs(doc))
+    for p in original_paragraphs:
+        split_inline_options(p)
     for p in walk_paragraphs(doc):
         format_paragraph(p)
         count += 1
