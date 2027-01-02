@@ -151,14 +151,15 @@ def format_paragraph(p):
             run.text = OPTION_MARK.sub("\n", run.text)
 
     # Bold only the answer/explanation label, leaving its content regular.
-    if (is_answer or is_explanation) and len(p.runs) == 1 and not has_math(p):
-        full = p.runs[0].text
+    if (is_answer or is_explanation) and not has_math(p):
+        full = p.text
         label = re.match(r"^\s*(?:উত্তর|সঠিক উত্তর|ব্যাখ্যা|সমাধান)\s*[:：]", full)
         if label:
-            replace_single_run(p, [
-                (full[:label.end()], True, False),
-                (full[label.end():], False, False),
-            ])
+            p.clear()
+            label_run = p.add_run(full[:label.end()])
+            set_run_font(label_run, size=11, bold=True, italic=False)
+            content_run = p.add_run(full[label.end():])
+            set_run_font(content_run, size=11, bold=False, italic=False)
     else:
         for run in p.runs:
             set_run_font(run, size=11)
