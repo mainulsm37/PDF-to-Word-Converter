@@ -213,10 +213,12 @@ def validate_formatter():
         "৮৭৮. ‘নির্বাণ’ ধারণাটি কোন ধর্মবিশ্বাসের সাথে সংশ্লিষ্ট? "
         "(৪৩তম বিসিএস) ক) হিন্দুধর্ম খ) বৌদ্ধধর্ম গ) খ্রিষ্টধর্ম ঘ) ইহুদীধর্ম"
     )
+    assert split_inline_options(question) == 4, "Inline options were not split into four Word paragraphs."
     format_paragraph(question)
-    option_runs = [run for run in question.runs if OPTION.match(run.text)]
-    assert len(option_runs) == 4, "Inline options were not split into four items."
-    assert all(run.bold is False for run in option_runs), "Options must be regular weight."
+    option_paragraphs = doc.paragraphs[1:]
+    assert len(option_paragraphs) == 4, "Each option must be a separate Word paragraph."
+    assert all(OPTION.match(p.text) and len(p.runs) == 1 for p in option_paragraphs)
+    assert all(p.runs[0].bold is False for p in option_paragraphs), "Options must be regular weight."
     assert any(run.text.strip() == "(৪৩তম বিসিএস)" and run.italic and not run.bold for run in question.runs)
     assert any(run.text.strip().startswith("৮৭৮.") and run.bold for run in question.runs)
 
