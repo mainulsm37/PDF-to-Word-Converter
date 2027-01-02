@@ -98,15 +98,6 @@ def format_paragraph(p):
                 if match and match.start(2) > 0:
                     p.runs[-1].italic = True
                     p.runs[-1].bold = False
-        else:
-            for run in p.runs:
-                set_run_font(run, size=12, bold=True, italic=False)
-            if p.runs:
-                match = EXAM_SUFFIX.search(p.runs[-1].text)
-                if match and match.start(2) > 0:
-                    # Common DOCX structure: exam metadata is a separate final run.
-                    p.runs[-1].italic = True
-                    p.runs[-1].bold = False
     elif is_option:
         pf.left_indent = Cm(0.45)
         pf.space_after = Pt(2)
